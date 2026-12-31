@@ -23,11 +23,13 @@ Folder structure:
 
 ```text
 public/                 browser UI
-src/                    HTTP server, storage, date and dashboard logic
+src/                    HTTP server, storage, date, demo data and dashboard logic
 scripts/                demo seeding and daily digest
-test/                   unit and HTTP integration tests
+api/                    Vercel serverless function entry point
+test/                   unit, demo-mode and HTTP integration tests
 .github/workflows/      CI and scheduled digest
 data/                   local JSON data (ignored by Git)
+vercel.json             Vercel demo deployment routes
 ```
 
 ## Build
@@ -48,7 +50,7 @@ To populate the demo dashboard, run `npm run seed`. This replaces the local list
 npm test
 ```
 
-Tests cover cycle advancement (including month-end and leap years), overdue and reminder windows, recurring cost and stale subscription logic, input validation, CSV quoting, path traversal, static asset encoding, and core HTTP create/edit/check-in/renew/export/import/delete flows. Verified on 2026-12-31 with Node v24.19.0: 15/15 tests pass.
+Tests cover cycle advancement (including month-end and leap years), overdue and reminder windows, recurring cost and stale subscription logic, input validation, CSV quoting, path traversal, static asset encoding, Vercel demo mode, and core HTTP create/edit/check-in/renew/export/import/delete flows. Verified on 2026-12-31 with Node v24.19.0: 18/18 tests pass.
 
 ## Review
 
@@ -63,6 +65,17 @@ The settings, commands, local storage behavior, tests, and deployment limitation
 ## Ship
 
 This is a local-first app. A safe live demo can run on a private machine using the demo dataset. For a public hosted demo, use a disposable instance and fictional data; the built-in JSON file store is not suitable for concurrent multi-user hosting. The server currently binds to loopback, so a hosted deployment needs an intentional hosting adapter and access controls.
+
+### Vercel demo deployment (no credentials required)
+
+`api/index.js` exports the request handler and `vercel.json` routes `/` and `/api/*` to it while `public/` assets are served statically. On Vercel (`VERCEL=1`, no `DATA_FILE`), `src/store.js` automatically starts in **demo mode**: seeded fictional items live in memory, and the UI shows a "Demo mode: fictional sample data. Changes are temporary and are not saved." banner. No database or secrets are needed.
+
+```sh
+npm i -g vercel   # if not already installed
+vercel --prod
+```
+
+Local demo mode can also be forced with `DEMO_MODE=1 npm start`. For real persistent hosting, supply `DATA_FILE` on a writable persistent volume or replace `src/store.js` with a database adapter; serverless instances do not share memory.
 
 Release checklist:
 
@@ -91,6 +104,7 @@ Release checklist:
 | 2026-12-31 | Automate | CI and scheduled reminder check without credentials | Model / effort not exposed in this session | Added push/PR test workflow and daily/manual stdout digest job; no credentials used. |
 | 2026-12-31 | Review / Test | Verify existing files, run tests, investigate and fix failures | OpenCode / Big Pickle (effort: high; tokens not exposed) | Verified OS/shell and tool versions; ran `npm test` (7/7 initial), `npm run digest`; fixed 4 mojibake sequences in `public/index.html`, added an ID allowlist and attribute escaping, added `data/.gitkeep`, added 8 targeted tests. Two new tests failed on first run (leap-year anchor expectation, URL-normalized traversal probe); expectations were corrected after investigation. Final `npm test`: 15/15 pass. |
 | 2026-12-31 | Document / Ship / Evidence | Prepare shareable repo and Codex Evidence Pack | OpenCode / Big Pickle (effort: high; tokens not exposed) | Updated README, initialized local Git repository with a clean commit (ignoring `data/*.json`), and generated `evidence/codex-evidence-pack.md` and `evidence/codex-evidence-pack.pdf` from the available Codex chat transcript, README evidence log, and verified command outputs. |
+| 2026-12-31 | Ship / Test | Add credential-free Vercel demo deployment | OpenCode / Big Pickle (effort: high; tokens not exposed) | Added `api/index.js`, `vercel.json`, shared `src/demo-data.js`, in-memory demo mode in `src/store.js`, demo banner in UI, and 3 demo-mode tests; `npm test` verified 18/18 pass; public repo pushed to GitHub. |
 
 ## Evidence pack
 

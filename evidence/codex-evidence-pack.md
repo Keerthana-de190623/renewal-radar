@@ -64,7 +64,9 @@ Implemented in C:\Users\acer\renewal-radar:
 - `src/server.js`: HTTP API for CRUD, paid/renew, usage check-in, JSON/CSV export and import; request validation; static UI serving with path-traversal guard.
 - `src/dates.js`: UTC date-only parsing, monthly/yearly cycle advancement with month-end and leap-day clamping, overdue and reminder windows.
 - `src/logic.js`: annual recurring cost, stale subscription detection, cancel candidates, potential savings, dashboard aggregation (7/30/60-day windows, overdue).
-- `src/store.js`: local JSON persistence with `DATA_FILE` override.
+- `src/store.js`: local JSON persistence with `DATA_FILE` override and automatic in-memory demo mode on Vercel (`VERCEL=1`, no `DATA_FILE`) or `DEMO_MODE=1`.
+- `src/demo-data.js`: shared fictional demo dataset used by `npm run seed` and Vercel demo mode.
+- `api/index.js` and `vercel.json`: Vercel serverless handler and route rewrites for a credential-free public demo.
 - `public/index.html`, `public/style.css`, `public/app.js`: responsive dashboard, filters, add/edit dialog, check-in and renew actions, import/export, HTML escaping.
 - `scripts/seed.js`: 5 fictional demo items; `scripts/digest.js`: stdout reminder digest.
 - `.github/workflows/checks.yml`: `npm test` on push/PR, daily 08:15 UTC and manual `npm run digest`.
@@ -72,7 +74,7 @@ Implemented in C:\Users\acer\renewal-radar:
 
 ### Test
 - Initial Codex run (per README evidence log): 7 unit and HTTP integration tests passed; syntax checks passed; local HTTP smoke check returned 200 and listed five seeded items.
-- Verification session (Section 5): fixed 2 test-expectation issues found while expanding coverage, then final `npm test` result: 15 tests, 15 passed, 0 failed, duration 740.2879 ms.
+- Verification session (Section 5): fixed 2 test-expectation issues found while expanding coverage, then 15/15 pass. After adding the Vercel demo adapter and 3 demo-mode tests, final `npm test` result: 18 tests, 18 passed, 0 failed, duration 828.7959 ms.
 - `npm run digest` verified on 2026-12-31: 4 days overdue (Laptop warranty), Due in 54 days (Passport expiry).
 
 ### Review
@@ -80,14 +82,14 @@ Concrete improvements made:
 1. Fixed four mojibake sequences in `public/index.html` (`ï¼‹`, `â€™`, `Ã—`, `â€¦`) to clean UTF-8/ASCII text.
 2. Added a strict ID allowlist to `validate()` in `src/server.js` and escaped `data-id` attributes in `public/app.js` to prevent HTML attribute injection from imported items.
 3. Added `data/.gitkeep` so the gitignored data folder exists in a fresh clone, matching `.gitignore`.
-4. Expanded tests from 7 to 15, covering exact 30-day stale boundary, inactive items, leap-year anniversaries, invalid dates/cycles/amounts/reminder days/IDs, CSV quoted commas and escaped quotes, 404/403 responses, stable not-used check-ins, and static asset encoding.
+4. Expanded tests from 7 to 18, covering exact 30-day stale boundary, inactive items, leap-year anniversaries, invalid dates/cycles/amounts/reminder days/IDs, CSV quoted commas and escaped quotes, 404/403 responses, stable not-used check-ins, static asset encoding, and Vercel demo mode (in-memory writes never touch disk).
 5. Documented known limitation: cycle advancement uses the current due date as anchor, so a clamped leap-day or month-end date does not restore the original day on later cycles (2027-02-28 -> 2028-02-28, not 2028-02-29). Local JSON is unencrypted; no notification delivery beyond stdout digest.
 
 ### Document
 README.md documents the problem, features, 8 stages, setup, commands, storage/privacy behavior, release checklist, automation behavior, limitations, and evidence log. AGENTS.md documents conventions and commands for Codex/agents. .env.example lists PORT, DATA_FILE, REMINDER_DAYS with no secrets.
 
 ### Ship
-Runnable release: `npm start` serves at http://localhost:3000 (bound to 127.0.0.1); `npm run seed` populates 5 fictional demo items. Release checklist in README.md covers tests, demo inspection, browser flows, backup, and private-host requirements. Local Git repository initialized on `main` with commit `8dd10f0` ("Build Renewal Radar local-first tracker with tests and CI"); no remote or credentials configured. Publishing step: create a public GitHub repository and push `main`; use a disposable instance and fictional data for a public live demo.
+Runnable release: `npm start` serves at http://localhost:3000 (bound to 127.0.0.1); `npm run seed` populates 5 fictional demo items. Release checklist in README.md covers tests, demo inspection, browser flows, backup, and private-host requirements. Published public GitHub repository: `https://github.com/Keerthana-de190623/renewal-radar` on `main`. A credential-free Vercel demo deployment is supported via `api/index.js` + `vercel.json` (`vercel --prod`), with seeded fictional items in ephemeral memory and a visible demo banner.
 
 ### Automate
 `.github/workflows/checks.yml` runs `npm test` on push and pull_request; on schedule (`15 8 * * *`) and workflow_dispatch it also runs `npm run digest` to stdout with no credentials. Local reminders can be scheduled with Task Scheduler or cron via `npm run digest`.
@@ -103,6 +105,8 @@ Runnable release: `npm start` serves at http://localhost:3000 (bound to 127.0.0.
 | Corrected expectations and reran | 14/14 pass, duration 721.2261 ms |
 | Added static UTF-8 asset test and reran `npm test` | 15/15 pass, duration 740.2879 ms |
 | `git init -b main; git add -A; git commit` | Commit `8dd10f0`, 18 files, 367 insertions; `data/items.json` correctly ignored |
+| Added Vercel demo adapter (`api/index.js`, `vercel.json`, `src/demo-data.js`, demo-mode store, UI banner, 3 demo tests) and reran `npm test` | 18/18 pass, duration 828.7959 ms |
+| `gh repo create renewal-radar --public --source=. --remote=origin --push` | Public repo `https://github.com/Keerthana-de190623/renewal-radar` verified with `gh repo view` |
 
 Two initial failures were investigated rather than assumed: `addCycle` intentionally has no original anchor-day state, so `2027-02-28` advancing to `2028-02-28` is correct behavior; and the WHATWG URL parser normalized dot segments before the server's traversal check, so `/%2e%2e%2fpackage.json` is the correct encoded probe to reach the 403 guard. Both test expectations were corrected and rerun successfully.
 
@@ -116,12 +120,12 @@ Two initial failures were investigated rather than assumed: `addCycle` intention
 
 Verified outcomes:
 - Windows/PowerShell and Node/npm/Git/Python versions confirmed by read-only shell command.
-- 15/15 automated tests pass on Node v24.19.0.
+- 18/18 automated tests pass on Node v24.19.0.
 - Digest script runs against seeded demo data and produces expected overdue/upcoming lines.
 - Publicly shareable local Git repository on `main` with clean commit history and no committed user data or secrets.
 
 Limitations / gaps:
-- No public GitHub repository URL or hosted live URL exists yet; the runnable release is local (`npm start` -> http://localhost:3000) and the `git remote add origin ...` / `git push` step remains for the submitter.
+- The public GitHub repository exists at `https://github.com/Keerthana-de190623/renewal-radar`; the runnable local release is `npm run seed && npm start` -> `http://localhost:3000`. A credential-free Vercel demo is supported by the repo but must be deployed by the submitter (`vercel --prod`) for a public live URL.
 - The scheduled GitHub Actions digest has no access to the gitignored local `data/items.json`; on CI it prints "No reminders due." unless a non-sensitive demo dataset is intentionally supplied.
 - No email/push notification delivery is implemented (stdout digest only).
 - Codex chat transcripts for the actual project build and model/effort/token telemetry were not exposed; this pack marks those fields as unavailable instead of inventing them.
@@ -130,22 +134,29 @@ Limitations / gaps:
 
 ```text
 .github/workflows/checks.yml   462 B   CI + scheduled digest
-.gitignore                      62 B   ignores node_modules, data/*.json, .env
+.gitignore                      81 B   ignores node_modules, __pycache__, data/*.json, .env
 .env.example                   120 B   PORT, DATA_FILE, REMINDER_DAYS sample
 AGENTS.md                      993 B   agent conventions and commands
-README.md                     8840 B   stages, setup, test, ship, automate, evidence log
+README.md                     9910 B   stages, setup, test, ship, automate, evidence log
+api/index.js                   124 B   Vercel serverless handler export
+vercel.json                    240 B   Vercel demo routes and public asset inclusion
 package.json                   376 B   npm scripts; zero dependencies
-public/index.html             2793 B   dashboard markup
-public/style.css              3514 B   responsive styles
-public/app.js                 5969 B   client rendering and API calls
+public/index.html             2918 B   dashboard markup + demo banner
+public/style.css              3668 B   responsive styles
+public/app.js                 6071 B   client rendering, escaping, API calls
 scripts/digest.js              676 B   stdout reminder digest
-scripts/seed.js               1330 B   5 fictional demo items
+scripts/seed.js                259 B   seeds shared fictional demo data
 src/dates.js                  1469 B   date/cycle/window logic
+src/demo-data.js              1607 B   shared fictional demo dataset
 src/logic.js                  1067 B   cost/savings/dashboard logic
-src/server.js                 7240 B   HTTP API and validation
-src/store.js                   520 B   JSON persistence
+src/server.js                 7387 B   HTTP API, validation, handler export
+src/store.js                  1070 B   JSON persistence + in-memory demo mode
 test/dates.test.js            3300 B   8 unit tests
+test/demo.test.js             2497 B   3 demo-mode / Vercel handler tests
 test/server.test.js           6367 B   7 HTTP integration tests
+evidence/build-evidence-pdf.py 5343 B  Markdown-to-PDF exporter
+evidence/codex-evidence-pack.md 36536 B full pack source + verbatim transcript
+evidence/codex-evidence-pack.pdf 184180 B print-ready upload file (11 pages)
 data/.gitkeep                    0 B   keeps ignored data folder
 data/items.json (ignored)     1631 B   seeded demo data; not committed
 ```

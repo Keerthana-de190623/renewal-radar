@@ -26,10 +26,11 @@ function validate(input, prior = {}) {
 function json(res, status, data) { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(data)); }
 async function body(req) { let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 1e6) throw new Error('Request too large'); } return raw ? JSON.parse(raw) : {}; }
 function parseCsv(raw) { const rows = [], row = []; let value = '', quoted = false; for (let i=0;i<raw.length;i++) { const c=raw[i]; if (quoted && c==='"' && raw[i+1]==='"') { value+='"'; i++; } else if (c==='"') quoted=!quoted; else if (!quoted && c===',') { row.push(value); value=''; } else if (!quoted && (c==='\n'||c==='\r')) { if (c==='\r'&&raw[i+1]==='\n') i++; row.push(value); rows.push(row.splice(0)); value=''; } else value+=c; } if (value||row.length) { row.push(value); rows.push(row); } const headers=(rows.shift()||[]).map(x=>x.trim()); return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??'']))).map(x=>({...x,amount:Number(x.amount),reminderDays:Number(x.reminderDays),active:x.active==='true',lastUsedAt:x.lastUsedAt||null,lastCheckIn:x.lastCheckIn||null})); }
-function createServer() { return http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost'), parts = url.pathname.split('/').filter(Boolean); let items;
   try {
     if (parts[0] === 'api') {
+      if (req.method === 'GET' && url.pathname === '/api/meta') return json(res, 200, { demo: store.isDemoMode() });
       items = store.read();
       if (req.method === 'GET' && url.pathname === '/api/items') return json(res, 200, items);
       if (req.method === 'GET' && url.pathname === '/api/dashboard') return json(res, 200, dashboard(items, url.searchParams.get('today') || new Date().toISOString().slice(0, 10)));
@@ -52,6 +53,7 @@ function createServer() { return http.createServer(async (req, res) => {
     const target = path.resolve(root, requested); if (!target.startsWith(root + path.sep)) return json(res, 403, { error: 'Forbidden' });
     const data = fs.readFileSync(target); res.writeHead(200, { 'content-type': target.endsWith('.css') ? 'text/css' : target.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }); return res.end(data);
   } catch (error) { return json(res, 400, { error: error.message }); }
-}); }
+}
+function createServer() { return http.createServer(handler); }
 if (require.main === module) { const server = createServer(); server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => console.log(`Renewal Radar running at http://localhost:${server.address().port}`)); }
-module.exports = { createServer, validate };
+module.exports = { createServer, validate, handler };
