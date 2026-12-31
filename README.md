@@ -75,6 +75,8 @@ npm i -g vercel   # if not already installed
 vercel --prod
 ```
 
+Live demo (public, seeded fictional data, no credentials): <https://renewal-radar-taupe.vercel.app> — verified 2026-12-31 with HTTP 200 for `/`, `/app.js`, `/style.css`, `/api/meta`, `/api/items`, and `/api/dashboard`. Changes are temporary because demo storage is in memory.
+
 Local demo mode can also be forced with `DEMO_MODE=1 npm start`. For real persistent hosting, supply `DATA_FILE` on a writable persistent volume or replace `src/store.js` with a database adapter; serverless instances do not share memory.
 
 Release checklist:

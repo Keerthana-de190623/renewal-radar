@@ -89,7 +89,7 @@ Concrete improvements made:
 README.md documents the problem, features, 8 stages, setup, commands, storage/privacy behavior, release checklist, automation behavior, limitations, and evidence log. AGENTS.md documents conventions and commands for Codex/agents. .env.example lists PORT, DATA_FILE, REMINDER_DAYS with no secrets.
 
 ### Ship
-Runnable release: `npm start` serves at http://localhost:3000 (bound to 127.0.0.1); `npm run seed` populates 5 fictional demo items. Release checklist in README.md covers tests, demo inspection, browser flows, backup, and private-host requirements. Published public GitHub repository: `https://github.com/Keerthana-de190623/renewal-radar` on `main`. A credential-free Vercel demo deployment is supported via `api/index.js` + `vercel.json` (`vercel --prod`), with seeded fictional items in ephemeral memory and a visible demo banner.
+Runnable release: `npm start` serves at http://localhost:3000 (bound to 127.0.0.1); `npm run seed` populates 5 fictional demo items. Release checklist in README.md covers tests, demo inspection, browser flows, backup, and private-host requirements. Published public GitHub repository: `https://github.com/Keerthana-de190623/renewal-radar` on `main`. Live credential-free Vercel demo: `https://renewal-radar-taupe.vercel.app`, deployed with `vercel --prod --yes` and verified on 2026-12-31 (HTTP 200 for `/`, `/app.js`, `/style.css`, `/api/meta` = `{"demo":true}`, `/api/items`, `/api/dashboard`). Demo storage is in-memory/ephemeral with a visible demo banner.
 
 ### Automate
 `.github/workflows/checks.yml` runs `npm test` on push and pull_request; on schedule (`15 8 * * *`) and workflow_dispatch it also runs `npm run digest` to stdout with no credentials. Local reminders can be scheduled with Task Scheduler or cron via `npm run digest`.
@@ -107,6 +107,7 @@ Runnable release: `npm start` serves at http://localhost:3000 (bound to 127.0.0.
 | `git init -b main; git add -A; git commit` | Commit `8dd10f0`, 18 files, 367 insertions; `data/items.json` correctly ignored |
 | Added Vercel demo adapter (`api/index.js`, `vercel.json`, `src/demo-data.js`, demo-mode store, UI banner, 3 demo tests) and reran `npm test` | 18/18 pass, duration 828.7959 ms |
 | `gh repo create renewal-radar --public --source=. --remote=origin --push` | Public repo `https://github.com/Keerthana-de190623/renewal-radar` verified with `gh repo view` |
+| `vercel --prod --yes` + HTTP checks | Live demo `https://renewal-radar-taupe.vercel.app`, HTTP 200 on all routes, `/api/meta` = `{"demo":true}` |
 
 Two initial failures were investigated rather than assumed: `addCycle` intentionally has no original anchor-day state, so `2027-02-28` advancing to `2028-02-28` is correct behavior; and the WHATWG URL parser normalized dot segments before the server's traversal check, so `/%2e%2e%2fpackage.json` is the correct encoded probe to reach the 403 guard. Both test expectations were corrected and rerun successfully.
 
@@ -125,7 +126,7 @@ Verified outcomes:
 - Publicly shareable local Git repository on `main` with clean commit history and no committed user data or secrets.
 
 Limitations / gaps:
-- The public GitHub repository exists at `https://github.com/Keerthana-de190623/renewal-radar`; the runnable local release is `npm run seed && npm start` -> `http://localhost:3000`. A credential-free Vercel demo is supported by the repo but must be deployed by the submitter (`vercel --prod`) for a public live URL.
+- Public GitHub repository: `https://github.com/Keerthana-de190623/renewal-radar`. Live demo: `https://renewal-radar-taupe.vercel.app` (demo mode, ephemeral in-memory storage). Runnable local release: `npm run seed && npm start` -> `http://localhost:3000`.
 - The scheduled GitHub Actions digest has no access to the gitignored local `data/items.json`; on CI it prints "No reminders due." unless a non-sensitive demo dataset is intentionally supplied.
 - No email/push notification delivery is implemented (stdout digest only).
 - Codex chat transcripts for the actual project build and model/effort/token telemetry were not exposed; this pack marks those fields as unavailable instead of inventing them.
