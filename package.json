@@ -1,0 +1,14 @@
+{
+  "name": "renewal-radar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first renewal, expiry, and subscription tracker",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "digest": "node scripts/digest.js",
+    "seed": "node scripts/seed.js"
+  },
+  "engines": { "node": ">=20" }
+}

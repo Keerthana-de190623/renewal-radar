@@ -1,0 +1,19 @@
+name: Checks and reminder digest
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '15 8 * * *'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Scheduled local-data digest
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run digest

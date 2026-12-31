@@ -1,0 +1,3 @@
+const { read } = require('../src/store'); const { daysUntil } = require('../src/dates');
+const today=new Date().toISOString().slice(0,10), fallback=Number(process.env.REMINDER_DAYS||30); const items=read().filter(x=>x.active).map(x=>({...x,days:daysUntil(x.dueDate,today)})).filter(x=>x.days<0||x.days<=Number(x.reminderDays??fallback)).sort((a,b)=>a.days-b.days);
+console.log(`Renewal Radar digest · ${today}`); if(!items.length) console.log('No reminders due.'); else for(const x of items) console.log(`${x.days<0?`${-x.days} days overdue`:x.days===0?'Due today':`Due in ${x.days} days`} · ${x.name} (${x.type}, ${x.dueDate})${x.amount?` · ${x.amount} ${x.cycle}`:''}`);
