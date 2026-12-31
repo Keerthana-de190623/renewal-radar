@@ -94,7 +94,7 @@ Release checklist:
 
 ## Evidence pack
 
-`evidence/codex-evidence-pack.pdf` (and the plain-text source `evidence/codex-evidence-pack.md`) collects the available Codex chat transcript verbatim, the 8 lifecycle stages, verified environment/tool versions, command outputs, test results, file inventory, capabilities, and explicit gaps where model, effort, token counts, or chat logs were not exposed. Token counts and reasoning effort are not fabricated.
+`evidence/codex-evidence-pack.md` (plain-text/Markdown source; export to PDF for upload if needed) collects the available Codex chat transcript verbatim, the 8 lifecycle stages, verified environment/tool versions, command outputs, test results, file inventory, capabilities, and explicit gaps where model, effort, token counts, or chat logs were not exposed. Token counts and reasoning effort are not fabricated.
 
 ## Publishing this project
 
